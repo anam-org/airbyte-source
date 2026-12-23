@@ -2,6 +2,7 @@ package airbyte_source
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 
@@ -130,6 +131,12 @@ func ReadCommand(ch *Helper) *cobra.Command {
 
 					sc, err := ch.Database.Read(ctx, cmd.OutOrStdout(), psc, configuredStream, tc)
 					if err != nil {
+						// Keep the progress made, so the next sync resumes instead of starting
+						// over. A full refresh always starts over and must not save a cursor.
+						if errors.Is(err, internal.ErrIncompleteRead) && sc != nil && configuredStream.IncrementalSyncRequested() {
+							syncState.Streams[streamStateKey].Shards[shardName] = sc
+							ch.Logger.StreamState(keyspaceOrDatabase, configuredStream.Stream.Name, syncState.Streams[streamStateKey])
+						}
 						ch.Logger.Error(err.Error())
 						ch.Logger.StreamStatus(keyspaceOrDatabase, configuredStream.Stream.Name, internal.STREAM_STATUS_INCOMPLETE)
 						streamFailed = true

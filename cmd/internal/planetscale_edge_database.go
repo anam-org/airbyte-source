@@ -229,6 +229,10 @@ func (p PlanetScaleEdgeDatabase) ListShards(ctx context.Context, psc PlanetScale
 	return p.Mysql.GetVitessShards(shardsCtx, psc)
 }
 
+// ErrIncompleteRead means a read stopped before it finished. The cursor returned with
+// it covers only what was read, so an incremental sync can save it and resume there.
+var ErrIncompleteRead = errors.New("read stopped before it finished")
+
 // Read streams rows from a table given a starting cursor.
 // 1. We will get the latest vgtid for a given table in a shard when a sync session starts.
 // 2. This latest vgtid is now the stopping point for this sync session.
@@ -307,10 +311,16 @@ func (p PlanetScaleEdgeDatabase) Read(ctx context.Context, w io.Writer, ps Plane
 			return currentSerializedCursor, errors.Wrap(sErr, "unable to serialize current position")
 		}
 		if err != nil {
-			if s, ok := status.FromError(err); ok {
-				p.Logger.Log(LOGLEVEL_INFO, fmt.Sprintf("%v%v records synced after %v syncs. Got error [%v], returning with cursor [%v] after gRPC error", preamble, totalRecordCount, syncCount, s.Code(), currentPosition))
+			if st, ok := status.FromError(err); ok {
+				p.Logger.Log(LOGLEVEL_INFO, fmt.Sprintf("%v%v records synced after %v syncs. Got error [%v], returning with cursor [%v] after gRPC error", preamble, totalRecordCount, syncCount, st.Code(), currentPosition))
 				if syncCount >= maxRetries {
-					return currentSerializedCursor, nil
+					// An incremental read may stop at its time limit: the next sync resumes
+					// from the cursor. A full refresh starts again from nothing, so stopping
+					// early would pass off part of the table as all of it.
+					if st.Code() == codes.DeadlineExceeded && s.SyncMode != "full_refresh" {
+						return currentSerializedCursor, nil
+					}
+					return currentSerializedCursor, fmt.Errorf("%w: table %s: %w", ErrIncompleteRead, table.Name, err)
 				}
 			} else if errors.Is(err, io.EOF) {
 				p.Logger.Log(LOGLEVEL_INFO, fmt.Sprintf("%vFinished reading %v records after %v syncs for table [%v]", preamble, totalRecordCount, syncCount, table.Name))
