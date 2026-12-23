@@ -16,7 +16,7 @@ import (
 	clientoptions "github.com/planetscale/psdb/core/pool/options"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	vtmysql "vitess.io/vitess/go/mysql"
+	"vitess.io/vitess/go/mysql/replication"
 	"vitess.io/vitess/go/sqlescape"
 	"vitess.io/vitess/go/sqltypes"
 	"vitess.io/vitess/go/vt/proto/binlogdata"
@@ -659,12 +659,12 @@ func positionEqual(a string, b string) bool {
 		return false
 	}
 
-	parsedA, err := vtmysql.DecodePosition(a)
+	parsedA, err := replication.DecodePosition(a)
 	if err != nil {
 		return false
 	}
 
-	parsedB, err := vtmysql.DecodePosition(b)
+	parsedB, err := replication.DecodePosition(b)
 	if err != nil {
 		return false
 	}
@@ -678,12 +678,12 @@ func positionAfter(a string, b string) bool {
 		return false
 	}
 
-	parsedA, err := vtmysql.DecodePosition(a)
+	parsedA, err := replication.DecodePosition(a)
 	if err != nil {
 		return false
 	}
 
-	parsedB, err := vtmysql.DecodePosition(b)
+	parsedB, err := replication.DecodePosition(b)
 	if err != nil {
 		return false
 	}

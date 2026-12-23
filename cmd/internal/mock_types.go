@@ -100,15 +100,19 @@ func (x *vstreamClientMock) ExecuteBatch(context.Context, *vtgate.ExecuteBatchRe
 	return nil, nil
 }
 
+func (x *vstreamClientMock) ExecuteMulti(context.Context, *vtgate.ExecuteMultiRequest, ...grpc.CallOption) (*vtgate.ExecuteMultiResponse, error) {
+	return nil, nil
+}
+
 func (x *vstreamClientMock) Prepare(context.Context, *vtgate.PrepareRequest, ...grpc.CallOption) (*vtgate.PrepareResponse, error) {
 	return nil, nil
 }
 
-func (x *vstreamClientMock) ResolveTransaction(context.Context, *vtgate.ResolveTransactionRequest, ...grpc.CallOption) (*vtgate.ResolveTransactionResponse, error) {
+func (x *vstreamClientMock) StreamExecute(context.Context, *vtgate.StreamExecuteRequest, ...grpc.CallOption) (vtgateservice.Vitess_StreamExecuteClient, error) {
 	return nil, nil
 }
 
-func (x *vstreamClientMock) StreamExecute(context.Context, *vtgate.StreamExecuteRequest, ...grpc.CallOption) (vtgateservice.Vitess_StreamExecuteClient, error) {
+func (x *vstreamClientMock) StreamExecuteMulti(context.Context, *vtgate.StreamExecuteMultiRequest, ...grpc.CallOption) (vtgateservice.Vitess_StreamExecuteMultiClient, error) {
 	return nil, nil
 }
 

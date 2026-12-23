@@ -10,7 +10,7 @@ import (
 
 	psdbconnect "github.com/planetscale/airbyte-source/proto/psdbconnect/v1alpha1"
 	"google.golang.org/protobuf/proto"
-	vtmysql "vitess.io/vitess/go/mysql"
+	"vitess.io/vitess/go/mysql/replication"
 	"vitess.io/vitess/go/sqltypes"
 	"vitess.io/vitess/go/vt/proto/binlogdata"
 	"vitess.io/vitess/go/vt/proto/query"
@@ -32,7 +32,7 @@ const maxOrderedTransactionBytes = 64 << 20
 // GTID set cardinality increases along one shard's replication history, including
 // primary failover to a new UUID. It is not an order across unrelated shards.
 func transactionRank(position string) (uint64, error) {
-	p, err := vtmysql.DecodePosition(position)
+	p, err := replication.DecodePosition(position)
 	if err != nil || p.GTIDSet == nil {
 		return 0, fmt.Errorf("invalid ordering position")
 	}
@@ -139,11 +139,11 @@ func (o *orderedTransaction) accept(event *binlogdata.VEvent) error {
 			return err
 		}
 		if o.pending.Position != "" {
-			previous, err := vtmysql.DecodePosition(o.pending.Position)
+			previous, err := replication.DecodePosition(o.pending.Position)
 			if err != nil {
 				return err
 			}
-			next, _ := vtmysql.DecodePosition(shard.Gtid)
+			next, _ := replication.DecodePosition(shard.Gtid)
 			if !next.AtLeast(previous) {
 				return fmt.Errorf("GTID history regressed or diverged; checkpoint retained")
 			}
@@ -345,8 +345,8 @@ func validateOrderingTarget(current, target string) error {
 	if _, err := transactionRank(current); err != nil {
 		return fmt.Errorf("invalid committed ordering position: %w", err)
 	}
-	previous, _ := vtmysql.DecodePosition(current)
-	next, _ := vtmysql.DecodePosition(target)
+	previous, _ := replication.DecodePosition(current)
+	next, _ := replication.DecodePosition(target)
 	if !next.AtLeast(previous) && !previous.AtLeast(next) {
 		return fmt.Errorf("stop cursor history diverged from committed checkpoint")
 	}

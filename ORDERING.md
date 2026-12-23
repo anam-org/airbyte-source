@@ -10,9 +10,9 @@ This candidate is restricted to the unsharded `-` shard. Successive positions mu
 
 ## Validation
 
-Tests cover repeated updates, exact replay, several transactions in one response, transactions split across responses, interrupted commits, rollback, snapshot resume, CDC during copy, primary UUID changes, incomparable histories, and memory limits. Existing source tests also pass under Go 1.22.12.
+Tests cover repeated updates, exact replay, several transactions in one response, transactions split across responses, interrupted commits, rollback, snapshot resume, CDC during copy, primary UUID changes, incomparable histories, and memory limits. Existing source tests also pass. `vitess_compat_test.go` pins what the connector relies on from vitess, psdb and grpc: field values, GTID comparison, saved cursor bytes, and an ordered sync over a real gRPC connection. Its expected values came from vitess 0.17.6, so run it on both sides of a dependency upgrade.
 
-Before production use, run an isolated Airbyte trial with a separate destination prefix. Verify discovered schema, generated BigQuery merge ordering, resumed VStream state, snapshot completion, and source/destination row comparisons. The production migration preserves existing GTID checkpoints and historical rows; rollout validation is recorded separately.
+Before production use, run an isolated Airbyte trial with a separate destination prefix. [docs/isolated-trial.md](docs/isolated-trial.md) has the steps and the comparison queries. Verify discovered schema, generated BigQuery merge ordering, resumed VStream state, snapshot completion, and source/destination row comparisons. The production migration preserves existing GTID checkpoints and historical rows; rollout validation is recorded separately.
 
 When deploying, retain the current GTID checkpoint, add the column through schema discovery, and select it as the destination cursor. Existing rows initially have a null ordering value; the first newer source event should supersede them. A historical repair requires a separately validated retain-records refresh. Rolling back the image also requires restoring the old configured cursor; never rewind the VStream state.
 
