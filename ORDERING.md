@@ -40,4 +40,4 @@ Rollout:
 3. Pause the production connection and wait for any running job to finish. Set `delete_propagation_tables`. Refresh the source schema, keeping the GTID state and without resetting or refreshing the streams' data. Confirm that each listed stream is append-dedup on its source primary key with `_planetscale_order` as cursor, and has `_ab_cdc_deleted_at` selected. Then resume.
 4. After the first successful sync with the option on, remove from the destination any rows deleted at the source before the cutover. The connector only propagates deletes it reads from then on.
 
-Add a table only after checking the destination's consumers: listing it also removes historical rows they may still read.
+Add a table only after checking the destination's consumers. Once it is listed, rows later deleted at the source also disappear from the destination, including any those consumers still read.
