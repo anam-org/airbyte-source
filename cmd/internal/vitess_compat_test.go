@@ -3,6 +3,7 @@ package internal
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -36,6 +37,12 @@ const otherSID = "00000000-0000-0000-0000-00000000000f"
 
 // A cursor saved by the vitess 0.17.6 build, part-way through a copy.
 const savedCopyCursor = "CgEtEgJkYhoxTXlTUUw1Ni9lNGUyMGYwNi1lMjhmLTExZWMtOGQyMC04ZTdhYzA5Y2I2NGM6MS0xMCIRCgcKAmlkEJUwIgYKAQISATc="
+
+// Made-up values, sent only to the in-process test server.
+const (
+	fakeUser     = "not-a-real-user"
+	fakePassword = "not-a-real-password"
+)
 
 func TestCompatRecordValues(t *testing.T) {
 	digits := strings.Repeat("9", 65)
@@ -208,7 +215,7 @@ func TestCompatOrderedSyncOverGRPC(t *testing.T) {
 		conn, err := grpcclient.Dial(ctx, listener.Addr().String(),
 			clientoptions.WithCompression(true),
 			clientoptions.WithConnectionPool(1),
-			clientoptions.WithExtraCallOption(auth.NewBasicAuth("user", "pass").CallOption()),
+			clientoptions.WithExtraCallOption(auth.NewBasicAuth(fakeUser, fakePassword).CallOption()),
 		)
 		if err != nil {
 			return nil, err
@@ -239,7 +246,7 @@ func TestCompatOrderedSyncOverGRPC(t *testing.T) {
 	server.mu.Lock()
 	defer server.mu.Unlock()
 	require.Equal(t, "snappy", server.compression)
-	require.Equal(t, []string{"Basic dXNlcjpwYXNz"}, server.metadata.Get("authorization"))
+	require.Equal(t, []string{"Basic " + base64.StdEncoding.EncodeToString([]byte(fakeUser+":"+fakePassword))}, server.metadata.Get("authorization"))
 	require.Equal(t, []string{listener.Addr().String()}, server.metadata.Get(":authority"))
 	require.Equal(t, pos(10), server.request.Vgtid.ShardGtids[0].Gtid)
 	require.Equal(t, "SELECT * FROM `users`", server.request.Filter.Rules[0].Filter)

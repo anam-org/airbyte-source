@@ -24,9 +24,7 @@ const deletedAtField = "_ab_cdc_deleted_at"
 
 // Bounds the rows buffered for one transaction: after-images, and for a delete the
 // key-only record it becomes. Discarded before-images do not count: a bulk scrub
-// of large JSON columns carries big before-images but small after-images (13 Nov
-// 2026: a 4,974-row backfill stalled engine_session for a day because its
-// before-images passed 64 MiB).
+// of large JSON columns carries big before-images but small after-images.
 const maxOrderedTransactionBytes = 64 << 20
 
 // GTID set cardinality increases along one shard's replication history, including
